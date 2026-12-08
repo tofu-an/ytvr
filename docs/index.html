@@ -133,6 +133,10 @@
   <h2>Hidden channels</h2>
   <p class="note">Stored in this browser only. To hide a channel on every device, add its ID to
   <code>blocked_channels</code> in config.json.</p>
+  <div class="controls" style="margin:0 0 10px">
+    <button id="hiddenCopy">Copy channel IDs</button>
+    <span class="note" id="hiddenCopied"></span>
+  </div>
   <div id="hiddenList"></div>
 </dialog>
 
@@ -358,7 +362,14 @@
     $("sort").onchange = function () { state.sort = this.value; state.shown = PAGE; savePrefs(); render(); };
     $("unsure").onchange = function () { state.unsure = this.checked; savePrefs(); render(); };
     $("more").onclick = function () { state.shown += PAGE; render(); };
-    $("hiddenBtn").onclick = function () { renderHidden(); $("hiddenDlg").showModal(); };
+    $("hiddenBtn").onclick = function () { $("hiddenCopied").textContent = ""; renderHidden(); $("hiddenDlg").showModal(); };
+    $("hiddenCopy").onclick = function () {
+      var text = JSON.stringify(Object.keys(hidden), null, 2);
+      var done = function () { $("hiddenCopied").textContent = "Copied " + Object.keys(hidden).length + " IDs, ready to paste into blocked_channels."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy this list:", text); });
+      } else { window.prompt("Copy this list:", text); }
+    };
     $("statsBtn").onclick = function () { renderStats(); $("statsDlg").showModal(); };
     $("mutedBtn").onclick = function () {
       $("mutedText").value = muted.join("\n");
