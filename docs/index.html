@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Spatial feed</title>
+<style>
+  :root {
+    --bg: #0e0f12; --panel: #17191e; --line: #272a31; --text: #e9eaee;
+    --dim: #9499a5; --accent: #7cc4ff; --warn: #ffb86b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: rgba(14,15,18,.94);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+  }
+  .top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  #meta { color: var(--dim); font-size: 13px; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, select, input[type=search] {
+    font: inherit; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: #3a3e48; }
+  .chip[aria-pressed=true] { background: var(--accent); color: #06121c; border-color: var(--accent); font-weight: 600; }
+  input[type=search] { flex: 1 1 220px; min-width: 160px; }
+  label.check { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+  main { padding: 18px 20px 60px; }
+  #grid { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { min-width: 0; }
+  .thumb {
+    position: relative; display: block; aspect-ratio: 16/9; border-radius: 10px;
+    overflow: hidden; background: #000;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge {
+    position: absolute; font-size: 12px; font-weight: 600; padding: 2px 7px;
+    border-radius: 6px; background: rgba(0,0,0,.78); color: #fff;
+  }
+  .badge.kind { left: 8px; top: 8px; color: var(--accent); }
+  .badge.kind.unsure { color: var(--warn); }
+  .badge.dur { right: 8px; bottom: 8px; }
+  .title {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin: 9px 0 4px; font-weight: 600; color: var(--text); text-decoration: none;
+  }
+  .title:hover { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .sub .ch {
+    background: none; border: 0; padding: 0; min-height: 0; color: var(--dim);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+  }
+  .sub .ch:hover { color: var(--text); text-decoration: underline; }
+  .sub .hide {
+    margin-left: auto; flex: none; padding: 2px 8px; min-height: 28px;
+    font-size: 12px; color: var(--dim);
+  }
+  .sub .hide:hover { color: #ff8f8f; border-color: #5a2f2f; }
+  .line2 { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  #more { display: block; margin: 28px auto 0; }
+  #empty { color: var(--dim); padding: 50px 0; text-align: center; }
+  dialog {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; width: min(720px, 92vw); max-height: 82vh; padding: 18px;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 12px; font-size: 16px; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--dim); font-weight: 500; }
+  .note { color: var(--dim); font-size: 13px; margin: 8px 0 12px; }
+  .close { float: right; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Spatial feed</h1>
+    <span id="meta">Loading…</span>
+  </div>
+  <div class="controls">
+    <div class="chips" id="kinds"></div>
+    <input type="search" id="q" placeholder="Filter by title or channel" autocomplete="off">
+    <select id="period" aria-label="Period">
+      <option value="1">Last 24 hours</option>
+      <option value="3">Last 3 days</option>
+      <option value="7" selected>Last 7 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="0">All time</option>
+    </select>
+    <select id="minlen" aria-label="Minimum length">
+      <option value="0">Any length</option>
+      <option value="180">3 min +</option>
+      <option value="600">10 min +</option>
+      <option value="1800">30 min +</option>
+    </select>
+    <select id="sort" aria-label="Sort">
+      <option value="new">Newest first</option>
+      <option value="views">Most viewed</option>
+    </select>
+    <label class="check"><input type="checkbox" id="unsure" checked> unverified</label>
+    <button id="hiddenBtn">Hidden (0)</button>
+    <button id="statsBtn">Query stats</button>
+  </div>
+</header>
+
+<main>
+  <div id="grid"></div>
+  <div id="empty" hidden>Nothing matches these filters.</div>
+  <button id="more" hidden>Show more</button>
+</main>
+
+<dialog id="hiddenDlg">
+  <button class="close" data-close>Close</button>
+  <h2>Hidden channels</h2>
+  <p class="note">Stored in this browser only. To hide a channel on every device, add its ID to
+  <code>blocked_channels</code> in config.json.</p>
+  <div id="hiddenList"></div>
+</dialog>
+
+<dialog id="statsDlg">
+  <button class="close" data-close>Close</button>
+  <h2>Last collection run</h2>
+  <p class="note" id="statsNote"></p>
+  <table id="statsTable"></table>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var KINDS = ["All", "VR180", "360", "3D"];
+  var PAGE = 120;
+  var state = { kind: "All", q: "", period: 7, minlen: 0, sort: "new", unsure: true, channel: "", shown: PAGE };
+  var videos = [], stats = null, hidden = {};
+  var $ = function (id) { return document.getElementById(id); };
+
+  function loadPrefs() {
+    try {
+      hidden = JSON.parse(localStorage.getItem("sf.hidden") || "{}") || {};
+      var saved = JSON.parse(localStorage.getItem("sf.filters") || "{}") || {};
+      ["kind", "period", "minlen", "sort", "unsure"].forEach(function (k) {
+        if (saved[k] !== undefined) state[k] = saved[k];
+      });
+    } catch (e) { hidden = {}; }
+  }
+  function savePrefs() {
+    try {
+      localStorage.setItem("sf.hidden", JSON.stringify(hidden));
+      localStorage.setItem("sf.filters", JSON.stringify({
+        kind: state.kind, period: state.period, minlen: state.minlen, sort: state.sort, unsure: state.unsure
+      }));
+    } catch (e) { /* storage unavailable: filters just reset on reload */ }
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    if (s < 86400 * 60) return Math.round(s / 86400) + " d ago";
+    return Math.round(s / 86400 / 30) + " mo ago";
+  }
+  function dur(sec) {
+    if (!sec) return "LIVE";
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+  }
+  function num(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(n);
+  }
+  function matchKind(v) {
+    if (state.kind === "All") return true;
+    if (state.kind === "360") return v.kind === "360" || v.kind === "360 3D";
+    return v.kind === state.kind;
+  }
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    var edge = state.period ? Date.now() - state.period * 864e5 : 0;
+    var out = videos.filter(function (v) {
+      if (hidden[v.ch]) return false;
+      if (state.channel && v.ch !== state.channel) return false;
+      if (!matchKind(v)) return false;
+      if (!state.unsure && !v.verified) return false;
+      if (state.minlen && v.dur && v.dur < state.minlen) return false;
+      if (edge && new Date(v.at).getTime() < edge) return false;
+      if (q && (v.title + " " + v.chTitle).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    if (state.sort === "views") out.sort(function (a, b) { return b.views - a.views; });
+    return out;
+  }
+
+  function card(v) {
+    var c = el("div", "card");
+    var url = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id);
+    var a = el("a", "thumb");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    var img = el("img");
+    img.loading = "lazy"; img.alt = "";
+    img.src = "https://i.ytimg.com/vi/" + encodeURIComponent(v.id) + "/mqdefault.jpg";
+    a.appendChild(img);
+    var kind = el("span", "badge kind" + (v.verified ? "" : " unsure"), v.kind + (v.verified ? "" : " ?"));
+    if (!v.verified) kind.title = "Says VR180 in the title, but YouTube did not flag it as 3D";
+    a.appendChild(kind);
+    a.appendChild(el("span", "badge dur", dur(v.dur)));
+    c.appendChild(a);
+
+    var t = el("a", "title", v.title);
+    t.href = url; t.target = "_blank"; t.rel = "noopener"; t.title = v.title;
+    c.appendChild(t);
+
+    var sub = el("div", "sub");
+    var ch = el("button", "ch", v.chTitle || "Unknown channel");
+    ch.title = "Show only this channel";
+    ch.onclick = function () { state.channel = state.channel === v.ch ? "" : v.ch; state.shown = PAGE; render(); };
+    var hide = el("button", "hide", "Hide");
+    hide.title = "Hide this channel";
+    hide.onclick = function () { hidden[v.ch] = v.chTitle || v.ch; savePrefs(); render(); };
+    sub.appendChild(ch); sub.appendChild(hide);
+    c.appendChild(sub);
+    c.appendChild(el("div", "line2", ago(v.at) + " · " + num(v.views) + " views"));
+    return c;
+  }
+
+  function render() {
+    var list = filtered();
+    var grid = $("grid");
+    grid.textContent = "";
+    var frag = document.createDocumentFragment();
+    list.slice(0, state.shown).forEach(function (v) { frag.appendChild(card(v)); });
+    grid.appendChild(frag);
+    $("empty").hidden = list.length > 0;
+    $("more").hidden = list.length <= state.shown;
+    $("more").textContent = "Show more (" + (list.length - state.shown) + " left)";
+    $("hiddenBtn").textContent = "Hidden (" + Object.keys(hidden).length + ")";
+
+    var parts = [list.length + " of " + videos.length + " videos"];
+    if (state.channel) {
+      var one = videos.filter(function (v) { return v.ch === state.channel; })[0];
+      parts.push("channel: " + (one ? one.chTitle : state.channel) + " (click its name to clear)");
+    }
+    if (stats && stats.runs && stats.runs.length) {
+      var last = stats.runs[stats.runs.length - 1];
+      parts.push(last.channels + " channels tracked");
+      parts.push("updated " + ago(last.at));
+    }
+    $("meta").textContent = parts.join(" · ");
+
+    Array.prototype.forEach.call($("kinds").children, function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind));
+    });
+  }
+
+  function renderHidden() {
+    var box = $("hiddenList");
+    box.textContent = "";
+    var ids = Object.keys(hidden);
+    if (!ids.length) { box.appendChild(el("p", "note", "No hidden channels.")); return; }
+    ids.forEach(function (id) {
+      var row = el("div", "row");
+      row.appendChild(el("span", "", hidden[id] + "  (" + id + ")"));
+      var b = el("button", "", "Unhide");
+      b.onclick = function () { delete hidden[id]; savePrefs(); renderHidden(); render(); };
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+
+  function renderStats() {
+    var table = $("statsTable");
+    table.textContent = "";
+    if (!stats || !stats.runs || !stats.runs.length) { $("statsNote").textContent = "No runs yet."; return; }
+    var run = stats.runs[stats.runs.length - 1];
+    $("statsNote").textContent =
+      new Date(run.at).toLocaleString() + ": " + run.added + " added from " + run.candidates +
+      " candidates, " + run.searches + " searches, " + run.units + " other API units. " +
+      "\"Unique\" is what only that query found: queries with zero unique for a week can be dropped." +
+      (run.notes && run.notes.length ? " Notes: " + run.notes.join("; ") : "");
+    var head = el("tr");
+    ["Query", "Results", "New", "Spatial", "Unique"].forEach(function (h) { head.appendChild(el("th", "", h)); });
+    table.appendChild(head);
+    Object.keys(run.queries || {}).sort(function (a, b) {
+      return run.queries[b].unique - run.queries[a].unique || run.queries[b].spatial - run.queries[a].spatial;
+    }).forEach(function (k) {
+      var s = run.queries[k], tr = el("tr");
+      [k, s.results, s.new, s.spatial, s.unique].forEach(function (c) { tr.appendChild(el("td", "", String(c))); });
+      table.appendChild(tr);
+    });
+  }
+
+  function bind() {
+    KINDS.forEach(function (k) {
+      var b = el("button", "chip", k);
+      b.dataset.kind = k;
+      b.onclick = function () { state.kind = k; state.shown = PAGE; savePrefs(); render(); };
+      $("kinds").appendChild(b);
+    });
+    $("period").value = String(state.period);
+    $("minlen").value = String(state.minlen);
+    $("sort").value = state.sort;
+    $("unsure").checked = !!state.unsure;
+    $("q").oninput = function () { state.q = this.value; state.shown = PAGE; render(); };
+    $("period").onchange = function () { state.period = +this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("minlen").onchange = function () { state.minlen = +this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("sort").onchange = function () { state.sort = this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("unsure").onchange = function () { state.unsure = this.checked; savePrefs(); render(); };
+    $("more").onclick = function () { state.shown += PAGE; render(); };
+    $("hiddenBtn").onclick = function () { renderHidden(); $("hiddenDlg").showModal(); };
+    $("statsBtn").onclick = function () { renderStats(); $("statsDlg").showModal(); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) {
+      b.onclick = function () { b.closest("dialog").close(); };
+    });
+  }
+
+  function getJSON(path, fallback) {
+    return fetch(path + "?t=" + Date.now()).then(function (r) {
+      if (!r.ok) throw new Error(path + " " + r.status);
+      return r.json();
+    }).catch(function () { return fallback; });
+  }
+
+  loadPrefs();
+  bind();
+  Promise.all([getJSON("data/videos.json", []), getJSON("data/stats.json", { runs: [] })]).then(function (res) {
+    videos = res[0] || [];
+    stats = res[1];
+    render();
+    if (!videos.length) {
+      $("empty").hidden = false;
+      $("empty").textContent = "The feed is empty. It fills after the first collection run.";
+    }
+  });
+})();
+</script>
+</body>
+</html>
