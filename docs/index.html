@@ -33,6 +33,12 @@
   button:hover { border-color: #3a3e48; }
   .chip[aria-pressed=true] { background: var(--accent); color: #06121c; border-color: var(--accent); font-weight: 600; }
   input[type=search] { flex: 1 1 220px; min-width: 160px; }
+  label.slider {
+    display: flex; align-items: center; gap: 10px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; min-height: 40px;
+  }
+  label.slider span { min-width: 82px; font-variant-numeric: tabular-nums; }
+  label.slider input { width: 150px; accent-color: var(--accent); }
   label.check { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
   main { padding: 18px 20px 60px; }
   #grid { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -105,12 +111,10 @@
       <option value="30">Last 30 days</option>
       <option value="0">All time</option>
     </select>
-    <select id="minlen" aria-label="Minimum length">
-      <option value="0">Any length</option>
-      <option value="180">3 min +</option>
-      <option value="600">10 min +</option>
-      <option value="1800">30 min +</option>
-    </select>
+    <label class="slider">
+      <span id="minlenLabel">Any length</span>
+      <input type="range" id="minlen" min="0" max="13" step="1" value="0" aria-label="Minimum length">
+    </label>
     <select id="sort" aria-label="Sort">
       <option value="new">Newest first</option>
       <option value="views">Most viewed</option>
@@ -166,6 +170,13 @@
   var KINDS = ["All", "VR180", "360", "3D"];
   var PAGE = 120;
   var state = { kind: "All", q: "", period: 7, minlen: 0, sort: "new", unsure: true, channel: "", shown: PAGE };
+  var LEN_STEPS = [0, 1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 45, 60, 90];
+  function lenIndex(sec) {
+    var best = 0;
+    LEN_STEPS.forEach(function (m, i) { if (m * 60 <= sec) best = i; });
+    return best;
+  }
+  function lenLabel(sec) { return sec ? (sec / 60) + " min +" : "Any length"; }
   var MUTED_DEFAULT = ["roblox", "mmd"];
   var videos = [], stats = null, hidden = {}, muted = MUTED_DEFAULT.slice(), mutedCount = 0;
   var $ = function (id) { return document.getElementById(id); };
@@ -353,12 +364,17 @@
       $("kinds").appendChild(b);
     });
     $("period").value = String(state.period);
-    $("minlen").value = String(state.minlen);
+    $("minlen").value = String(lenIndex(state.minlen));
+    $("minlenLabel").textContent = lenLabel(state.minlen);
     $("sort").value = state.sort;
     $("unsure").checked = !!state.unsure;
     $("q").oninput = function () { state.q = this.value; state.shown = PAGE; render(); };
     $("period").onchange = function () { state.period = +this.value; state.shown = PAGE; savePrefs(); render(); };
-    $("minlen").onchange = function () { state.minlen = +this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("minlen").oninput = function () {
+      state.minlen = LEN_STEPS[+this.value] * 60;
+      $("minlenLabel").textContent = lenLabel(state.minlen);
+      state.shown = PAGE; savePrefs(); render();
+    };
     $("sort").onchange = function () { state.sort = this.value; state.shown = PAGE; savePrefs(); render(); };
     $("unsure").onchange = function () { state.unsure = this.checked; savePrefs(); render(); };
     $("more").onclick = function () { state.shown += PAGE; render(); };
