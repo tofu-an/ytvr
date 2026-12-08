@@ -1,1 +1,175 @@
-{"runs":[]}
+{
+ "runs": [
+  {
+   "at": "2026-12-08T22:28:49Z",
+   "since": "2026-11-28T22:28:49Z",
+   "searches": 69,
+   "units": 32,
+   "candidates": 1586,
+   "added": 719,
+   "by_kind": {
+    "3D": 152,
+    "VR180": 245,
+    "360 3D": 65,
+    "360": 257
+   },
+   "channels": 335,
+   "channels_checked": 0,
+   "views_refreshed": 0,
+   "total": 719,
+   "notes": [],
+   "queries": {
+    "3d:2026": {
+     "results": 132,
+     "new": 132,
+     "spatial": 117,
+     "unique": 51
+    },
+    "3d:December": {
+     "results": 11,
+     "new": 11,
+     "spatial": 3,
+     "unique": 0
+    },
+    "3d:2025": {
+     "results": 0,
+     "new": 0,
+     "spatial": 0,
+     "unique": 0
+    },
+    "3d:VR180": {
+     "results": 200,
+     "new": 200,
+     "spatial": 182,
+     "unique": 0
+    },
+    "3d:VR 180": {
+     "results": 197,
+     "new": 197,
+     "spatial": 186,
+     "unique": 3
+    },
+    "3d:180 3D": {
+     "results": 98,
+     "new": 98,
+     "spatial": 91,
+     "unique": 0
+    },
+    "3d:VR": {
+     "results": 166,
+     "new": 166,
+     "spatial": 144,
+     "unique": 36
+    },
+    "3d:3D": {
+     "results": 200,
+     "new": 200,
+     "spatial": 176,
+     "unique": 51
+    },
+    "3d:8K": {
+     "results": 117,
+     "new": 117,
+     "spatial": 106,
+     "unique": 0
+    },
+    "3d:4K": {
+     "results": 8,
+     "new": 8,
+     "spatial": 6,
+     "unique": 1
+    },
+    "3d:video": {
+     "results": 131,
+     "new": 131,
+     "spatial": 116,
+     "unique": 11
+    },
+    "3d:immersive": {
+     "results": 51,
+     "new": 51,
+     "spatial": 49,
+     "unique": 0
+    },
+    "3d:spatial video": {
+     "results": 3,
+     "new": 3,
+     "spatial": 2,
+     "unique": 0
+    },
+    "3d:VR180 動画": {
+     "results": 90,
+     "new": 90,
+     "spatial": 79,
+     "unique": 0
+    },
+    "3d:VR180 영상": {
+     "results": 2,
+     "new": 2,
+     "spatial": 1,
+     "unique": 0
+    },
+    "3d:VR180 视频": {
+     "results": 3,
+     "new": 3,
+     "spatial": 1,
+     "unique": 0
+    },
+    "3d:VR180 видео": {
+     "results": 85,
+     "new": 85,
+     "spatial": 81,
+     "unique": 0
+    },
+    "360:360 video": {
+     "results": 200,
+     "new": 200,
+     "spatial": 29,
+     "unique": 4
+    },
+    "360:360 VR": {
+     "results": 200,
+     "new": 199,
+     "spatial": 107,
+     "unique": 78
+    },
+    "360:VR360": {
+     "results": 56,
+     "new": 56,
+     "spatial": 45,
+     "unique": 40
+    },
+    "360:360°": {
+     "results": 200,
+     "new": 200,
+     "spatial": 8,
+     "unique": 2
+    },
+    "360:360 8K": {
+     "results": 200,
+     "new": 200,
+     "spatial": 70,
+     "unique": 52
+    },
+    "360:360度 動画": {
+     "results": 200,
+     "new": 200,
+     "spatial": 31,
+     "unique": 24
+    },
+    "360:360 видео": {
+     "results": 200,
+     "new": 200,
+     "spatial": 32,
+     "unique": 15
+    },
+    "text:VR180": {
+     "results": 200,
+     "new": 200,
+     "spatial": 155,
+     "unique": 10
+    }
+   }
+  }
+ ]
+}
