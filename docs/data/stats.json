@@ -170,6 +170,165 @@
      "unique": 10
     }
    }
+  },
+  {
+   "at": "2026-12-09T15:16:03Z",
+   "since": "2026-12-06T22:28:49Z",
+   "searches": 52,
+   "units": 373,
+   "candidates": 1653,
+   "added": 231,
+   "by_kind": {
+    "3D": 17,
+    "VR180": 9,
+    "360 3D": 7,
+    "360": 198
+   },
+   "channels": 421,
+   "channels_checked": 335,
+   "views_refreshed": 716,
+   "total": 950,
+   "notes": [],
+   "queries": {
+    "3d:2026": {
+     "results": 22,
+     "new": 3,
+     "spatial": 3,
+     "unique": 2
+    },
+    "3d:VR180": {
+     "results": 56,
+     "new": 9,
+     "spatial": 8,
+     "unique": 0
+    },
+    "3d:VR 180": {
+     "results": 49,
+     "new": 8,
+     "spatial": 8,
+     "unique": 0
+    },
+    "3d:180 3D": {
+     "results": 34,
+     "new": 7,
+     "spatial": 7,
+     "unique": 0
+    },
+    "3d:VR": {
+     "results": 35,
+     "new": 11,
+     "spatial": 10,
+     "unique": 1
+    },
+    "3d:3D": {
+     "results": 72,
+     "new": 15,
+     "spatial": 14,
+     "unique": 2
+    },
+    "3d:8K": {
+     "results": 22,
+     "new": 7,
+     "spatial": 7,
+     "unique": 0
+    },
+    "3d:video": {
+     "results": 26,
+     "new": 5,
+     "spatial": 5,
+     "unique": 0
+    },
+    "3d:immersive": {
+     "results": 12,
+     "new": 3,
+     "spatial": 3,
+     "unique": 0
+    },
+    "3d:VR180 動画": {
+     "results": 14,
+     "new": 1,
+     "spatial": 1,
+     "unique": 0
+    },
+    "3d:VR180 видео": {
+     "results": 17,
+     "new": 2,
+     "spatial": 2,
+     "unique": 0
+    },
+    "3d:180": {
+     "results": 11,
+     "new": 2,
+     "spatial": 2,
+     "unique": 0
+    },
+    "3d:VR 3D": {
+     "results": 29,
+     "new": 7,
+     "spatial": 7,
+     "unique": 0
+    },
+    "3d:travel": {
+     "results": 0,
+     "new": 0,
+     "spatial": 0,
+     "unique": 0
+    },
+    "3d:music": {
+     "results": 37,
+     "new": 14,
+     "spatial": 13,
+     "unique": 1
+    },
+    "3d:dance": {
+     "results": 7,
+     "new": 7,
+     "spatial": 7,
+     "unique": 4
+    },
+    "360:360 video": {
+     "results": 374,
+     "new": 203,
+     "spatial": 38,
+     "unique": 5
+    },
+    "360:360 VR": {
+     "results": 325,
+     "new": 203,
+     "spatial": 119,
+     "unique": 75
+    },
+    "360:VR360": {
+     "results": 16,
+     "new": 3,
+     "spatial": 2,
+     "unique": 1
+    },
+    "360:360 8K": {
+     "results": 252,
+     "new": 124,
+     "spatial": 24,
+     "unique": 7
+    },
+    "360:360度 動画": {
+     "results": 135,
+     "new": 57,
+     "spatial": 4,
+     "unique": 1
+    },
+    "360:360 видео": {
+     "results": 333,
+     "new": 207,
+     "spatial": 38,
+     "unique": 6
+    },
+    "text:VR180": {
+     "results": 69,
+     "new": 12,
+     "spatial": 8,
+     "unique": 0
+    }
+   }
   }
  ]
 }
