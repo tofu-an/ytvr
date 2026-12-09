@@ -4,6 +4,9 @@ on:
   schedule:
     # Once a day at 13:17 UTC (early morning Pacific, after the quota reset).
     - cron: "17 13 * * *"
+    # Backup slot: GitHub sometimes delays or drops scheduled runs. The collector
+    # skips this one if a run already happened in the last 12 hours.
+    - cron: "43 17 * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,6 +30,7 @@ jobs:
       - name: Run collector
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          SKIP_IF_RUN_WITHIN_HOURS: ${{ github.event_name == 'schedule' && '12' || '0' }}
         run: python collector/collect.py
 
       - name: Commit new data

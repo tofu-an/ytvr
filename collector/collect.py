@@ -240,6 +240,15 @@ def main():
     stats_file = load(DATA / "stats.json", {"runs": []})
     by_id = {v["id"]: v for v in videos}
 
+    # Scheduled runs come in two daily slots; the second only fills in for a
+    # missed first one, so the daily search quota is not spent twice.
+    skip_hours = float(os.environ.get("SKIP_IF_RUN_WITHIN_HOURS", "0") or 0)
+    if skip_hours and state.get("last_run"):
+        age = (now - parse_iso(state["last_run"])).total_seconds() / 3600
+        if age < skip_hours:
+            print(f"last run was {age:.1f} h ago, skipping this scheduled slot")
+            return
+
     if state.get("last_run"):
         since = parse_iso(state["last_run"]) - timedelta(hours=cfg.get("overlap_hours", 48))
         since = max(since, now - timedelta(days=cfg.get("max_lookback_days", 14)))
