@@ -59,7 +59,9 @@ class YouTube:
                     message = info.get("message", "")
                 except (ValueError, KeyError, IndexError):
                     reason, message = "", body[:200]
-                if err.code == 403 and "quota" in (reason + message).lower():
+                if err.code in (403, 429) and re.search(
+                    r"quota|ratelimit", reason + " " + message, re.I
+                ):
                     raise QuotaExceeded(message)
                 if err.code == 404:
                     return None
@@ -116,6 +118,15 @@ def iso(dt):
 
 def parse_iso(text):
     return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+
+def quota_day(dt):
+    """Calendar date in Pacific time, where the API quota day rolls over."""
+    try:
+        from zoneinfo import ZoneInfo
+        return dt.astimezone(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    except Exception:
+        return (dt - timedelta(hours=8)).date().isoformat()
 
 
 def duration_seconds(text):
@@ -240,13 +251,13 @@ def main():
     stats_file = load(DATA / "stats.json", {"runs": []})
     by_id = {v["id"]: v for v in videos}
 
-    # Scheduled runs come in two daily slots; the second only fills in for a
-    # missed first one, so the daily search quota is not spent twice.
-    skip_hours = float(os.environ.get("SKIP_IF_RUN_WITHIN_HOURS", "0") or 0)
-    if skip_hours and state.get("last_run"):
-        age = (now - parse_iso(state["last_run"])).total_seconds() / 3600
-        if age < skip_hours:
-            print(f"last run was {age:.1f} h ago, skipping this scheduled slot")
+    # The search quota resets at midnight Pacific time. Scheduled runs come in
+    # two daily slots and GitHub may fire them many hours late, so a scheduled
+    # run does nothing if a run already happened on the same Pacific day.
+    if os.environ.get("SKIP_IF_RAN_TODAY") == "1" and state.get("last_run"):
+        last = quota_day(parse_iso(state["last_run"]))
+        if last == quota_day(now):
+            print(f"already ran on {last} (Pacific), skipping this scheduled slot")
             return
 
     if state.get("last_run"):
