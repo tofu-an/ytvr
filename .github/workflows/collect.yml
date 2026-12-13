@@ -1,0 +1,49 @@
+name: Daily update
+
+on:
+  schedule:
+    # GitHub fires scheduled runs late and sometimes not at all, so there is a
+    # slot every 3 hours. The collector does real work only in the first slot
+    # of each Pacific day (when the API quota resets); the rest exit at once.
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install encryption library
+        run: pip install --quiet cryptography
+
+      - name: Run collector
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          FEED_PASSWORD: ${{ secrets.FEED_PASSWORD }}
+          SKIP_IF_RAN_TODAY: ${{ github.event_name == 'schedule' && '1' || '0' }}
+        run: python collector/collect.py
+
+      - name: Commit new data
+        run: |
+          git config user.name "spatial-feed-bot"
+          git config user.email "spatial-feed-bot@users.noreply.github.com"
+          git add docs/data
+          if git diff --cached --quiet; then
+            echo "Nothing new."
+          else
+            git commit -m "Update feed $(date -u +%Y-%m-%d)"
+            git push
+          fi

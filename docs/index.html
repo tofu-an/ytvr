@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Feed</title>
+<style>
+  :root {
+    --bg: #0e0f12; --panel: #17191e; --line: #272a31; --text: #e9eaee;
+    --dim: #9499a5; --accent: #7cc4ff; --warn: #ffb86b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    position: sticky; top: 0; z-index: 5; background: rgba(14,15,18,.94);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+  }
+  .top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  #meta { color: var(--dim); font-size: 13px; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  button, select, input[type=search] {
+    font: inherit; color: var(--text); background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; min-height: 40px;
+  }
+  button { cursor: pointer; }
+  button:hover { border-color: #3a3e48; }
+  .chip[aria-pressed=true] { background: var(--accent); color: #06121c; border-color: var(--accent); font-weight: 600; }
+  input[type=search] { flex: 1 1 220px; min-width: 160px; }
+  label.slider {
+    display: flex; align-items: center; gap: 10px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 8px; padding: 0 12px; min-height: 40px;
+  }
+  label.slider span { min-width: 82px; font-variant-numeric: tabular-nums; }
+  label.slider input { width: 150px; accent-color: var(--accent); }
+  label.check { display: flex; align-items: center; gap: 6px; color: var(--dim); font-size: 13px; }
+  main { padding: 18px 20px 60px; }
+  #grid { display: grid; gap: 18px 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { min-width: 0; }
+  .day {
+    grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px;
+    margin: 14px 0 -4px; padding-bottom: 8px; border-bottom: 1px solid var(--line);
+  }
+  .day:first-child { margin-top: 0; }
+  .day b { font-size: 17px; }
+  .day span { color: var(--dim); font-size: 13px; }
+  .thumb {
+    position: relative; display: block; aspect-ratio: 16/9; border-radius: 10px;
+    overflow: hidden; background: #000;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .badge {
+    position: absolute; font-size: 12px; font-weight: 600; padding: 2px 7px;
+    border-radius: 6px; background: rgba(0,0,0,.78); color: #fff;
+  }
+  .badge.kind { left: 8px; top: 8px; color: var(--accent); }
+  .badge.kind.unsure { color: var(--warn); }
+  .badge.dur { right: 8px; bottom: 8px; }
+  .title {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    margin: 9px 0 4px; font-weight: 600; color: var(--text); text-decoration: none;
+  }
+  .title:hover { color: var(--accent); }
+  .sub { color: var(--dim); font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .sub .ch {
+    background: none; border: 0; padding: 0; min-height: 0; color: var(--dim);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left;
+  }
+  .sub .ch:hover { color: var(--text); text-decoration: underline; }
+  .sub .hide {
+    margin-left: auto; flex: none; padding: 2px 8px; min-height: 28px;
+    font-size: 12px; color: var(--dim);
+  }
+  .sub .hide:hover { color: #ff8f8f; border-color: #5a2f2f; }
+  .line2 { color: var(--dim); font-size: 13px; margin-top: 2px; }
+  #more { display: block; margin: 28px auto 0; }
+  #empty { color: var(--dim); padding: 50px 0; text-align: center; }
+  dialog {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 12px; width: min(720px, 92vw); max-height: 82vh; padding: 18px;
+  }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  dialog h2 { margin: 0 0 12px; font-size: 16px; }
+  .row { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: right; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--dim); font-weight: 500; }
+  .note { color: var(--dim); font-size: 13px; margin: 8px 0 12px; }
+  .close { float: right; }
+  body.locked header, body.locked main { display: none; }
+  #lock { display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+  body.locked #lock { display: flex; }
+  #lock form { width: min(360px, 100%); display: grid; gap: 12px; }
+  #lock input[type=password] {
+    font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; min-height: 44px; width: 100%;
+  }
+  #lockMsg { color: var(--warn); font-size: 13px; min-height: 18px; }
+  textarea {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px; resize: vertical;
+  }
+  .badge.muted { left: 8px; bottom: 8px; color: var(--warn); }
+</style>
+</head>
+<body class="locked">
+<div id="lock">
+  <form id="lockForm" autocomplete="off">
+    <input type="password" id="lockPw" placeholder="Password" aria-label="Password" autofocus>
+    <label class="check"><input type="checkbox" id="lockKeep" checked> remember on this device</label>
+    <button type="submit">Open</button>
+    <div id="lockMsg"></div>
+  </form>
+</div>
+<header>
+  <div class="top">
+    <h1>Spatial feed</h1>
+    <span id="meta">Loading…</span>
+  </div>
+  <div class="controls">
+    <div class="chips" id="kinds"></div>
+    <input type="search" id="q" placeholder="Filter by title or channel" autocomplete="off">
+    <select id="period" aria-label="Period">
+      <option value="1">Last 24 hours</option>
+      <option value="3">Last 3 days</option>
+      <option value="7" selected>Last 7 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="0">All time</option>
+    </select>
+    <label class="slider">
+      <span id="minlenLabel">Any length</span>
+      <input type="range" id="minlen" min="0" max="13" step="1" value="0" aria-label="Minimum length">
+    </label>
+    <select id="sort" aria-label="Sort">
+      <option value="new">Latest update first</option>
+      <option value="uploaded">By upload date</option>
+      <option value="views">Most viewed</option>
+    </select>
+    <label class="check"><input type="checkbox" id="unsure" checked> unverified</label>
+    <button id="mutedBtn">Muted words</button>
+    <button id="hiddenBtn">Hidden (0)</button>
+    <button id="statsBtn">Query stats</button>
+    <button id="lockBtn" title="Forget the password on this device">Lock</button>
+  </div>
+</header>
+
+<main>
+  <div id="grid"></div>
+  <div id="empty" hidden>Nothing matches these filters.</div>
+  <button id="more" hidden>Show more</button>
+</main>
+
+<dialog id="hiddenDlg">
+  <button class="close" data-close>Close</button>
+  <h2>Hidden channels</h2>
+  <p class="note">Stored in this browser only. To hide a channel on every device, add its ID to
+  <code>blocked_channels</code> in config.json.</p>
+  <div class="controls" style="margin:0 0 10px">
+    <button id="hiddenCopy">Copy channel IDs</button>
+    <span class="note" id="hiddenCopied"></span>
+  </div>
+  <div id="hiddenList"></div>
+</dialog>
+
+<dialog id="mutedDlg">
+  <button class="close" data-close>Close</button>
+  <h2>Muted words</h2>
+  <p class="note">Videos whose title or channel name contains one of these words are hidden.
+  One word or phrase per line, case does not matter. Stored in this browser only, nothing is deleted from the feed.</p>
+  <textarea id="mutedText" rows="7" spellcheck="false"></textarea>
+  <div class="controls">
+    <button id="mutedSave">Save</button>
+    <button id="mutedReset">Reset to defaults</button>
+    <label class="check"><input type="checkbox" id="mutedShow"> show muted videos anyway, marked, to check what gets hidden</label>
+  </div>
+</dialog>
+
+<dialog id="statsDlg">
+  <button class="close" data-close>Close</button>
+  <h2>Last collection run</h2>
+  <p class="note" id="statsNote"></p>
+  <table id="statsTable"></table>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  var KINDS = ["All", "VR180", "360", "3D"];
+  var PAGE = 120;
+  var state = { kind: "All", q: "", period: 7, minlen: 0, sort: "new", unsure: true, channel: "", shown: PAGE };
+  var LEN_STEPS = [0, 1, 2, 3, 4, 5, 7, 10, 15, 20, 30, 45, 60, 90];
+  function lenIndex(sec) {
+    var best = 0;
+    LEN_STEPS.forEach(function (m, i) { if (m * 60 <= sec) best = i; });
+    return best;
+  }
+  function lenLabel(sec) { return sec ? (sec / 60) + " min +" : "Any length"; }
+  var MUTED_DEFAULT = ["roblox", "mmd"];
+  var videos = [], stats = null, hidden = {}, muted = MUTED_DEFAULT.slice(), mutedCount = 0;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function loadPrefs() {
+    try {
+      hidden = JSON.parse(localStorage.getItem("sf.hidden") || "{}") || {};
+      var m = JSON.parse(localStorage.getItem("sf.muted") || "null");
+      if (Array.isArray(m)) muted = m;
+      var saved = JSON.parse(localStorage.getItem("sf.filters") || "{}") || {};
+      ["kind", "period", "minlen", "sort", "unsure"].forEach(function (k) {
+        if (saved[k] !== undefined) state[k] = saved[k];
+      });
+    } catch (e) { hidden = {}; }
+  }
+  function savePrefs() {
+    try {
+      localStorage.setItem("sf.hidden", JSON.stringify(hidden));
+      localStorage.setItem("sf.muted", JSON.stringify(muted));
+      localStorage.setItem("sf.filters", JSON.stringify({
+        kind: state.kind, period: state.period, minlen: state.minlen, sort: state.sort, unsure: state.unsure
+      }));
+    } catch (e) { /* storage unavailable: filters just reset on reload */ }
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function ago(iso) {
+    var s = (Date.now() - new Date(iso).getTime()) / 1000;
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + " min ago";
+    if (s < 86400) return Math.round(s / 3600) + " h ago";
+    if (s < 86400 * 60) return Math.round(s / 86400) + " d ago";
+    return Math.round(s / 86400 / 30) + " mo ago";
+  }
+  function dur(sec) {
+    if (!sec) return "LIVE";
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0");
+  }
+  function num(n) {
+    if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K";
+    return String(n);
+  }
+  var runByDate = {};
+  function addedTime(v) {
+    var t = v.addedAt || runByDate[v.added] || (v.added ? v.added + "T12:00:00Z" : v.at);
+    return new Date(t).getTime();
+  }
+  function groupTime(v) { return state.sort === "uploaded" ? new Date(v.at).getTime() : addedTime(v); }
+  function dayKey(ms) {
+    var d = new Date(ms);
+    return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+  }
+  function dayLabel(ms) {
+    var now = new Date();
+    var key = dayKey(ms);
+    if (key === dayKey(now.getTime())) return "Today";
+    if (key === dayKey(now.getTime() - 864e5)) return "Yesterday";
+    return new Date(ms).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+  }
+  function matchKind(v) {
+    if (state.kind === "All") return true;
+    if (state.kind === "360") return v.kind === "360" || v.kind === "360 3D";
+    return v.kind === state.kind;
+  }
+
+  function isMuted(v) {
+    if (!muted.length) return false;
+    var text = (v.title + " " + v.chTitle).toLowerCase();
+    return muted.some(function (w) { return text.indexOf(w) >= 0; });
+  }
+
+  function filtered() {
+    var q = state.q.trim().toLowerCase();
+    mutedCount = 0;
+    var edge = state.period ? Date.now() - state.period * 864e5 : 0;
+    var out = videos.filter(function (v) {
+      if (hidden[v.ch]) return false;
+      if (state.channel && v.ch !== state.channel) return false;
+      if (!matchKind(v)) return false;
+      if (!state.unsure && !v.verified) return false;
+      if (state.minlen && v.dur && v.dur < state.minlen) return false;
+      if (edge && new Date(v.at).getTime() < edge) return false;
+      if (q && (v.title + " " + v.chTitle).toLowerCase().indexOf(q) < 0) return false;
+      if (isMuted(v)) { mutedCount++; if (!state.showMuted) return false; }
+      return true;
+    });
+    if (state.sort === "views") out.sort(function (a, b) { return b.views - a.views; });
+    else if (state.sort === "new") out.sort(function (a, b) {
+      return dayKey(addedTime(b)) - dayKey(addedTime(a)) || new Date(b.at) - new Date(a.at);
+    });
+    return out;
+  }
+
+  function card(v) {
+    var c = el("div", "card");
+    var url = "https://www.youtube.com/watch?v=" + encodeURIComponent(v.id);
+    var a = el("a", "thumb");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    var img = el("img");
+    img.loading = "lazy"; img.alt = "";
+    img.src = "https://i.ytimg.com/vi/" + encodeURIComponent(v.id) + "/mqdefault.jpg";
+    a.appendChild(img);
+    var kind = el("span", "badge kind" + (v.verified ? "" : " unsure"), v.kind + (v.verified ? "" : " ?"));
+    if (!v.verified) kind.title = "Says VR180 in the title, but YouTube did not flag it as 3D";
+    a.appendChild(kind);
+    a.appendChild(el("span", "badge dur", dur(v.dur)));
+    if (state.showMuted && isMuted(v)) a.appendChild(el("span", "badge muted", "muted"));
+    c.appendChild(a);
+
+    var t = el("a", "title", v.title);
+    t.href = url; t.target = "_blank"; t.rel = "noopener"; t.title = v.title;
+    c.appendChild(t);
+
+    var sub = el("div", "sub");
+    var ch = el("button", "ch", v.chTitle || "Unknown channel");
+    ch.title = "Show only this channel";
+    ch.onclick = function () { state.channel = state.channel === v.ch ? "" : v.ch; state.shown = PAGE; render(); };
+    var hide = el("button", "hide", "Hide");
+    hide.title = "Hide this channel";
+    hide.onclick = function () { hidden[v.ch] = v.chTitle || v.ch; savePrefs(); render(); };
+    sub.appendChild(ch); sub.appendChild(hide);
+    c.appendChild(sub);
+    c.appendChild(el("div", "line2", ago(v.at) + " · " + num(v.views) + " views"));
+    return c;
+  }
+
+  function render() {
+    var list = filtered();
+    var grid = $("grid");
+    grid.textContent = "";
+    var frag = document.createDocumentFragment();
+    var grouped = state.sort !== "views";
+    var counts = {}, lastKey = null;
+    if (grouped) list.forEach(function (v) { var k = dayKey(groupTime(v)); counts[k] = (counts[k] || 0) + 1; });
+    list.slice(0, state.shown).forEach(function (v) {
+      if (grouped) {
+        var t = groupTime(v), k = dayKey(t);
+        if (k !== lastKey) {
+          lastKey = k;
+          var head = el("div", "day");
+          head.appendChild(el("b", "", dayLabel(t)));
+          head.appendChild(el("span", "", counts[k] + (counts[k] === 1 ? " video " : " videos ") +
+            (state.sort === "uploaded" ? "uploaded" : "added to the feed")));
+          frag.appendChild(head);
+        }
+      }
+      frag.appendChild(card(v));
+    });
+    grid.appendChild(frag);
+    $("empty").hidden = list.length > 0;
+    $("more").hidden = list.length <= state.shown;
+    $("more").textContent = "Show more (" + (list.length - state.shown) + " left)";
+    $("hiddenBtn").textContent = "Hidden (" + Object.keys(hidden).length + ")";
+    $("mutedBtn").textContent = "Muted words (" + mutedCount + (state.showMuted ? " shown)" : " hidden)");
+
+    var parts = [list.length + " of " + videos.length + " videos"];
+    if (state.channel) {
+      var one = videos.filter(function (v) { return v.ch === state.channel; })[0];
+      parts.push("channel: " + (one ? one.chTitle : state.channel) + " (click its name to clear)");
+    }
+    if (stats && stats.runs && stats.runs.length) {
+      var last = stats.runs[stats.runs.length - 1];
+      parts.push(last.channels + " channels tracked");
+      parts.push("updated " + ago(last.at));
+    }
+    $("meta").textContent = parts.join(" · ");
+
+    Array.prototype.forEach.call($("kinds").children, function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.kind === state.kind));
+    });
+  }
+
+  function renderHidden() {
+    var box = $("hiddenList");
+    box.textContent = "";
+    var ids = Object.keys(hidden);
+    if (!ids.length) { box.appendChild(el("p", "note", "No hidden channels.")); return; }
+    ids.forEach(function (id) {
+      var row = el("div", "row");
+      row.appendChild(el("span", "", hidden[id] + "  (" + id + ")"));
+      var b = el("button", "", "Unhide");
+      b.onclick = function () { delete hidden[id]; savePrefs(); renderHidden(); render(); };
+      row.appendChild(b);
+      box.appendChild(row);
+    });
+  }
+
+  function renderStats() {
+    var table = $("statsTable");
+    table.textContent = "";
+    if (!stats || !stats.runs || !stats.runs.length) { $("statsNote").textContent = "No runs yet."; return; }
+    var run = stats.runs[stats.runs.length - 1];
+    $("statsNote").textContent =
+      new Date(run.at).toLocaleString() + ": " + run.added + " added from " + run.candidates +
+      " candidates, " + run.searches + " searches, " + run.units + " other API units. " +
+      "\"Unique\" is what only that query found: queries with zero unique for a week can be dropped." +
+      (run.notes && run.notes.length ? " Notes: " + run.notes.join("; ") : "");
+    var head = el("tr");
+    ["Query", "Results", "New", "Spatial", "Unique"].forEach(function (h) { head.appendChild(el("th", "", h)); });
+    table.appendChild(head);
+    Object.keys(run.queries || {}).sort(function (a, b) {
+      return run.queries[b].unique - run.queries[a].unique || run.queries[b].spatial - run.queries[a].spatial;
+    }).forEach(function (k) {
+      var s = run.queries[k], tr = el("tr");
+      [k, s.results, s.new, s.spatial, s.unique].forEach(function (c) { tr.appendChild(el("td", "", String(c))); });
+      table.appendChild(tr);
+    });
+  }
+
+  function bind() {
+    KINDS.forEach(function (k) {
+      var b = el("button", "chip", k);
+      b.dataset.kind = k;
+      b.onclick = function () { state.kind = k; state.shown = PAGE; savePrefs(); render(); };
+      $("kinds").appendChild(b);
+    });
+    $("period").value = String(state.period);
+    $("minlen").value = String(lenIndex(state.minlen));
+    $("minlenLabel").textContent = lenLabel(state.minlen);
+    $("sort").value = state.sort;
+    $("unsure").checked = !!state.unsure;
+    $("q").oninput = function () { state.q = this.value; state.shown = PAGE; render(); };
+    $("period").onchange = function () { state.period = +this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("minlen").oninput = function () {
+      state.minlen = LEN_STEPS[+this.value] * 60;
+      $("minlenLabel").textContent = lenLabel(state.minlen);
+      state.shown = PAGE; savePrefs(); render();
+    };
+    $("sort").onchange = function () { state.sort = this.value; state.shown = PAGE; savePrefs(); render(); };
+    $("unsure").onchange = function () { state.unsure = this.checked; savePrefs(); render(); };
+    $("more").onclick = function () { state.shown += PAGE; render(); };
+    $("hiddenBtn").onclick = function () { $("hiddenCopied").textContent = ""; renderHidden(); $("hiddenDlg").showModal(); };
+    $("hiddenCopy").onclick = function () {
+      var text = JSON.stringify(Object.keys(hidden), null, 2);
+      var done = function () { $("hiddenCopied").textContent = "Copied " + Object.keys(hidden).length + " IDs, ready to paste into blocked_channels."; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { window.prompt("Copy this list:", text); });
+      } else { window.prompt("Copy this list:", text); }
+    };
+    $("statsBtn").onclick = function () { renderStats(); $("statsDlg").showModal(); };
+    $("mutedBtn").onclick = function () {
+      $("mutedText").value = muted.join("\n");
+      $("mutedShow").checked = !!state.showMuted;
+      $("mutedDlg").showModal();
+    };
+    $("mutedSave").onclick = function () {
+      muted = $("mutedText").value.split("\n").map(function (w) { return w.trim().toLowerCase(); })
+        .filter(function (w, i, all) { return w && all.indexOf(w) === i; });
+      savePrefs(); render(); $("mutedDlg").close();
+    };
+    $("mutedReset").onclick = function () { $("mutedText").value = MUTED_DEFAULT.join("\n"); };
+    $("mutedShow").onchange = function () { state.showMuted = this.checked; render(); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-close]"), function (b) {
+      b.onclick = function () { b.closest("dialog").close(); };
+    });
+  }
+
+  // The data files are encrypted (see collector/vault.py for the format):
+  // base64("SF1" | salt[16] | nonce[12] | AES-256-GCM(zlib(json))), PBKDF2-SHA256 key.
+  var keyCache = {};
+  function deriveKey(pw, salt) {
+    var id = Array.prototype.join.call(salt, ",");
+    if (!keyCache[id]) {
+      keyCache[id] = crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"])
+        .then(function (base) {
+          return crypto.subtle.deriveKey(
+            { name: "PBKDF2", salt: salt, iterations: 250000, hash: "SHA-256" },
+            base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+        });
+    }
+    return keyCache[id];
+  }
+  function openFile(path, pw) {
+    return fetch(path + "?t=" + Date.now()).then(function (r) {
+      if (!r.ok) { var e = new Error("missing"); e.missing = true; throw e; }
+      return r.text();
+    }).then(function (text) {
+      var bin = atob(text.trim()), raw = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) raw[i] = bin.charCodeAt(i);
+      return deriveKey(pw, raw.slice(3, 19)).then(function (key) {
+        return crypto.subtle.decrypt({ name: "AES-GCM", iv: raw.slice(19, 31) }, key, raw.slice(31));
+      });
+    }).then(function (plain) {
+      var stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("deflate"));
+      return new Response(stream).text();
+    }).then(JSON.parse);
+  }
+
+  function storedPw() { try { return localStorage.getItem("sf.pw") || ""; } catch (e) { return ""; } }
+  function unlock(pw, keep) {
+    $("lockMsg").textContent = "Opening…";
+    return openFile("data/videos.json.enc", pw).then(function (list) {
+      videos = list || [];
+      return openFile("data/stats.json.enc", pw).catch(function () { return { runs: [] }; });
+    }).then(function (st) {
+      stats = st;
+      ((stats && stats.runs) || []).forEach(function (r) { runByDate[r.at.slice(0, 10)] = r.at; });
+      if (keep) { try { localStorage.setItem("sf.pw", pw); } catch (e) { /* not remembered */ } }
+      document.body.classList.remove("locked");
+      $("lockMsg").textContent = "";
+      render();
+      if (!videos.length) {
+        $("empty").hidden = false;
+        $("empty").textContent = "The feed is empty. It fills after the next collection run.";
+      }
+    }).catch(function (err) {
+      keyCache = {};
+      try { localStorage.removeItem("sf.pw"); } catch (e) { /* nothing stored */ }
+      $("lockMsg").textContent = err && err.missing ? "No data yet. Try again after the next collection run."
+        : "Wrong password.";
+    });
+  }
+
+  loadPrefs();
+  bind();
+  $("lockForm").onsubmit = function (ev) {
+    ev.preventDefault();
+    if ($("lockPw").value) unlock($("lockPw").value, $("lockKeep").checked);
+  };
+  $("lockBtn").onclick = function () {
+    try { localStorage.removeItem("sf.pw"); } catch (e) { /* nothing stored */ }
+    location.reload();
+  };
+  if (!window.crypto || !crypto.subtle || typeof DecompressionStream === "undefined") {
+    $("lockMsg").textContent = "This browser is too old to open the feed.";
+  } else if (storedPw()) {
+    unlock(storedPw(), true);
+  }
+})();
+</script>
+</body>
+</html>
