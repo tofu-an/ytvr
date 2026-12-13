@@ -410,6 +410,9 @@ def main():
     vault.save(DATA / "channels.json.enc", channels, pw)
     vault.save(DATA / "seen.json.enc", seen, pw)
     vault.save(DATA / "stats.json.enc", stats_file, pw)
+    # The page drops these from its own "Hidden" list, so that list only holds
+    # channels that are not in the permanent block list yet.
+    vault.save(DATA / "blocked.json.enc", sorted(blocked_ch), pw)
     save(DATA / "state.json", {"last_run": iso(now)})
 
     print(

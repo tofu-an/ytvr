@@ -161,10 +161,11 @@
 <dialog id="hiddenDlg">
   <button class="close" data-close>Close</button>
   <h2>Hidden channels</h2>
-  <p class="note">Stored in this browser only. To hide a channel on every device, add its ID to
-  <code>blocked_channels</code> in config.json.</p>
+  <p class="note">Stored in this browser only. Channels that are already in the permanent block list
+  are removed from here automatically, so this list holds only the ones not blocked yet.</p>
   <div class="controls" style="margin:0 0 10px">
     <button id="hiddenCopy">Copy channel IDs</button>
+    <button id="hiddenClear">Clear all</button>
     <span class="note" id="hiddenCopied"></span>
   </div>
   <div id="hiddenList"></div>
@@ -441,6 +442,12 @@
     $("unsure").onchange = function () { state.unsure = this.checked; savePrefs(); render(); };
     $("more").onclick = function () { state.shown += PAGE; render(); };
     $("hiddenBtn").onclick = function () { $("hiddenCopied").textContent = ""; renderHidden(); $("hiddenDlg").showModal(); };
+    $("hiddenClear").onclick = function () {
+      var n = Object.keys(hidden).length;
+      if (!n) return;
+      if (!window.confirm("Unhide all " + n + " channels? Copy the IDs first if they are not in the block list yet.")) return;
+      hidden = {}; savePrefs(); renderHidden(); render();
+    };
     $("hiddenCopy").onclick = function () {
       var text = JSON.stringify(Object.keys(hidden), null, 2);
       var done = function () { $("hiddenCopied").textContent = "Copied " + Object.keys(hidden).length + " IDs, ready to paste into blocked_channels."; };
@@ -506,6 +513,11 @@
     }).then(function (st) {
       stats = st;
       ((stats && stats.runs) || []).forEach(function (r) { runByDate[r.at.slice(0, 10)] = r.at; });
+      return openFile("data/blocked.json.enc", pw).catch(function () { return []; });
+    }).then(function (blocked) {
+      var pruned = 0;
+      (blocked || []).forEach(function (id) { if (hidden[id]) { delete hidden[id]; pruned++; } });
+      if (pruned) savePrefs();
       if (keep) { try { localStorage.setItem("sf.pw", pw); } catch (e) { /* not remembered */ } }
       document.body.classList.remove("locked");
       $("lockMsg").textContent = "";
